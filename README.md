@@ -13,11 +13,13 @@ curl http://127.0.0.1:18660/health
 
 1. 16:15 在 `CALL-MAT` 核对 `ROLE-SAGE` 的演员 `ACTOR-S6`，墨蓝长衣。原服 `COAT-OLD` 扣件损坏。
 2. 录原服事故。原责物必须属于当天角色，不能拿另一演员的衣物报损。
-3. worker 用 22 条试穿样本学习 Gower 距离下的五近邻加权表决。墨蓝 `COAT-GOOD` 最相似。红衣尺寸相当但不能作为同阵营替换。
+3. worker 用启用样本批 `BATCH-V1` 的 18 条试穿学习 Gower 距离下的五近邻加权表决，另 4 条留出只用于比误判。墨蓝 `COAT-GOOD` 最相似。红衣尺寸相当但不能作为同阵营替换。
 4. 当场由该演员验证活动和快换，记录 `FIT-A`。原衣贴 `BAG-A` 临时保留在返修架。两件物资各留自己的编号。
 5. 主管查试穿与留置后签演员交接。两角色都曾提同一件合用替换，先签的角色锁定实物，另一条留在待补。
 6. 晚场另建一次通知并领可用蓝衣。返修袋中的原衣不能挪给另一场演员。
 
 对胸围差、身高差、弹性按历史跨度缩放；阵营色、造型及快换用类别差，算 Gower 距离再找五个有结果的历史试穿。硬条件始终核对同色、轮廓、对象和物品独占。所有示例均为原创演出业务数据。
+
+试穿样本按批版本化。发现合身结论记反时，以仍在启用的批为底建修订批并翻转对应记录；新旧两批用同一批留出记录比对误判数，留出记录两边都不参与近邻估分。主管只能启用自己复核过的批，两份同时提交启用只成一份。派匹配单时钉住当前启用批：切换前已排队的估分照用原批，切换后接的单用新批，同一单重试不改换批；任务结果与备服排行都记录实际用的批次。
 
 五服务为 Python 3.11/FastAPI、PostgreSQL、Redis、worker、Nginx。代码在 `backend/domain`、业务约束在 `backend/migrations`、种子在 `backend/scripts/seed_demo.py`。权限与状态见 `001_core.sql`、`020_damage_and_rank.sql`、`incident_book.py`。本地安装 `backend/requirements.txt`，配置数据库、Redis、JWT 后在 `backend` 运行 `uvicorn main:app` 及 `python -m core.queue_worker`。许可证见 [LICENSE](LICENSE)。

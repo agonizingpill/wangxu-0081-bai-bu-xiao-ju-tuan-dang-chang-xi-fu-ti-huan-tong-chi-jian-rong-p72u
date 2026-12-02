@@ -1,4 +1,9 @@
 """Synthetic same-cast palette and corroborated fitter history."""
+from domain import fitting_samples
+
+HELD_OUT=("TRIAL-05","TRIAL-11","TRIAL-16","TRIAL-21")
+
+
 def seed(conn):
     conn.execute("INSERT INTO dress_calls(code,production) VALUES ('CALL-MAT','Maple room recital') ON CONFLICT DO NOTHING")
     conn.execute("INSERT INTO cast_roles(code,call,performer,palette,silhouette,chest_cm,height_cm,fast_change) "
@@ -13,10 +18,22 @@ def seed(conn):
     )
     conn.execute(  "INSERT INTO current_wardrobe(role,outfit) VALUES "
                  "('ROLE-SAGE','COAT-OLD'),('ROLE-HERALD','COAT-J5') ON CONFLICT DO NOTHING")
+    conn.execute("INSERT INTO fitting_batches(code,state,created_by,reviewed_by,reviewed_at,activated_at) "
+                 "VALUES ('BATCH-V1','active','admin','admin',now(),now()) ON CONFLICT DO NOTHING")
     for i in range(22):
         accepted=i<11
         items=(i%4,i%5,2+i%3,True,True,True) if accepted else (11+i%9,10+i%10,i%2,i%3==0,i%4==0,i%5==0)
+        ref=f"TRIAL-{i+1:02}"
         conn.execute(
             "INSERT INTO trial_fittings(ref,chest_gap,height_gap,stretch,palette_match,silhouette_match,quick_fit,accepted) "
-            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",(f"TRIAL-{i+1:02}",*items,accepted),
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",(ref,*items,accepted),
         )
+        conn.execute(
+            "INSERT INTO fitting_entries(batch,ref,chest_gap,height_gap,stretch,palette_match,silhouette_match,quick_fit,accepted,held_out) "
+            "VALUES ('BATCH-V1',%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",(ref,*items,accepted,ref in HELD_OUT),
+        )
+    misses,size=fitting_samples.evaluate(fitting_samples.entries(conn,"BATCH-V1"))
+    conn.execute(
+        "UPDATE fitting_batches SET holdout_size=%s,holdout_misjudgments=%s WHERE code='BATCH-V1' AND holdout_misjudgments IS NULL",
+        (size,misses),
+    )

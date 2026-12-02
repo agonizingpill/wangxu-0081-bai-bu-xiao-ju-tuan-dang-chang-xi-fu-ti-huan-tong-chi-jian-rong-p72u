@@ -2,7 +2,7 @@
 from fastapi import APIRouter,Depends
 from core.access import allow
 from core.db import transaction
-from domain import candidate_rack,incident_book,stage_handoff,wardrobe_register as reg
+from domain import candidate_rack,fitting_samples,incident_book,stage_handoff,wardrobe_register as reg
 
 router=APIRouter(tags=["Stage costume substitutions"])
 
@@ -68,3 +68,33 @@ def fit(code:reg.Code,data:stage_handoff.WitnessInput,user=Depends(allow("operat
 def handoff(code:reg.Code,data:stage_handoff.HandoffInput,user=Depends(allow("admin"))):
     with transaction() as conn:
         return stage_handoff.issue(conn,incident_book.find(conn,code,lock=True,state="ranked"),data,user["username"])
+
+
+@router.get("/fitting-batches")
+def batches(_user=Depends(allow())):
+    with transaction() as conn:
+        return fitting_samples.listing(conn)
+
+
+@router.get("/fitting-batches/{code}")
+def batch(code:reg.Code,_user=Depends(allow())):
+    with transaction() as conn:
+        return fitting_samples.detail(conn,code)
+
+
+@router.post("/fitting-batches",status_code=201)
+def revise(data:fitting_samples.RevisionInput,user=Depends(allow("operator","admin"))):
+    with transaction() as conn:
+        return fitting_samples.revise(conn,data,user["username"])
+
+
+@router.post("/fitting-batches/{code}/review")
+def review(code:reg.Code,user=Depends(allow("admin"))):
+    with transaction() as conn:
+        return fitting_samples.review(conn,code,user["username"])
+
+
+@router.post("/fitting-batches/{code}/activate")
+def activate(code:reg.Code,user=Depends(allow("admin"))):
+    with transaction() as conn:
+        return fitting_samples.activate(conn,code,user["username"])
